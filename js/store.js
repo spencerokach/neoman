@@ -134,7 +134,7 @@ const NM = (function () {
 
     /* ---------- bookings ---------- */
     async createBooking(b) {
-      const row = { ref: code("NB"), kind: b.kind, session: b.session || "", location: b.location || "boutique", address: b.address || "", day: b.day, slot: b.slot, customer_id: await this.userId(), name: b.name || "", phone: b.phone || "", email: b.email || "", notes: b.notes || "", items: b.items || [], status: "requested", staff_note: "" };
+      const row = { ref: code("NB"), kind: b.kind, session: b.session || "", location: b.location || "boutique", address: b.address || "", day: b.day, slot: b.slot, customer_id: await this.customerId(), name: b.name || "", phone: b.phone || "", email: b.email || "", notes: b.notes || "", items: b.items || [], status: "requested", staff_note: "" };
       if (mode === "live") { ok(await sb.from("bookings").insert(row)); return row.ref; }
       const L = rd("demo_bookings", []); L.push({ ...row, id: uid(), created_at: now(), updated_at: now() }); wr("demo_bookings", L); return row.ref;
     },
@@ -153,7 +153,7 @@ const NM = (function () {
 
     /* ---------- enquiries ---------- */
     async createEnquiry(e) {
-      const row = { ref: code("NQ"), kind: e.kind || "general", customer_id: await this.userId(), name: e.name || "", contact: e.contact || "", method: e.method || "whatsapp", intent: e.intent || "", message: e.message || "", items: e.items || [], status: "new", staff_note: "" };
+      const row = { ref: code("NQ"), kind: e.kind || "general", customer_id: await this.customerId(), name: e.name || "", contact: e.contact || "", method: e.method || "whatsapp", intent: e.intent || "", message: e.message || "", items: e.items || [], status: "new", staff_note: "" };
       if (mode === "live") { ok(await sb.from("enquiries").insert(row)); return row.ref; }
       const L = rd("demo_enquiries", []); L.push({ ...row, id: uid(), created_at: now(), updated_at: now() }); wr("demo_enquiries", L); return row.ref;
     },
@@ -183,6 +183,8 @@ const NM = (function () {
     async resetPassword(email) { if (mode === "live") { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + "/#account" })); return; } throw new Error("Password reset emails work once the database is connected."); },
     async signOut() { if (mode === "live") { await sb.auth.signOut(); return; } try { localStorage.removeItem(P + "demo_me"); } catch (e) { } },
     async userId() { if (mode === "live") { const { data } = await sb.auth.getSession(); return data.session ? data.session.user.id : null; } const id = rd("demo_me", null); return id && rd("demo_customers", []).some(c => c.id === id) ? id : null; },
+    /* id to link a booking/enquiry to: only when a customer profile exists (staff accounts have none) */
+    async customerId() { const id = await this.userId(); if (!id) return null; if (mode !== "live") return id; try { const { data } = await sb.from("customers").select("id").eq("id", id).maybeSingle(); return data ? id : null; } catch (e) { return null; } },
     async me() { const id = await this.userId(); if (!id) return null; if (mode === "live") return ok(await sb.from("customers").select("*").eq("id", id).maybeSingle()); const c = rd("demo_customers", []).find(x => x.id === id); if (!c) return null; const { _pw, ...rest } = c; return rest; },
     async updateMe(p) {
       const id = await this.userId(); if (!id) throw new Error("Please sign in again.");
