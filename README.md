@@ -1,6 +1,11 @@
 # Neoman website
 
-Static site for Neoman, Prestige Plaza, Nairobi. Everything is in `index.html`.
-Pushing to `main` deploys to Vercel automatically.
+Website and admin for Neoman, Prestige Plaza, Ngong Road, Nairobi.
 
-Preview build: products, prices, images, booking slots and consulting sessions are samples.
+- `index.html`: the website (collections, Fit Yourself, bookings, Image Consulting, Neoman Edit, accounts)
+- `admin.html`: the staff admin (`/admin`)
+- `js/`: site and admin code; `js/data.js` holds the starter content
+- `config.json`: Supabase URL and publishable key
+- `supabase-setup.sql`: database setup script
+
+See `SETUP.txt` for setup. Deployed on Vercel; every push to `main` goes live.

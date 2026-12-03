@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Neoman Admin</title>
+<link rel="icon" type="image/png" href="/images/brand/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Jost:wght@400;500;600&display=swap">
+<style>
+/* Layout: espresso top bar, ivory work surface, one working column with scrollable tabs; side drawer editors. */
+:root{
+  --bg:#F5F1E9;--panel:#FFFDF9;--ink:#241D19;--muted:#6A5F57;--line:#E3DBCF;--tile:#EDE6DB;
+  --top:#392D27;--brass:#A58A5B;--brass-ink:#7A6440;--ok:#2F6B45;--ok-bg:#E3F0E6;--warn:#8A5A1F;--warn-bg:#F7EBD3;--bad:#A8322E;--bad-bg:#F8E2DF;
+  --btn:#392D27;--btn-ink:#F5F1E9;
+  --serif:"Bodoni Moda",Didot,Georgia,serif;--sans:"Jost","Futura","Century Gothic",Arial,sans-serif;color-scheme:light;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17120F;--panel:#211A16;--ink:#F2ECE2;--muted:#B5A99C;--line:#3A302A;--tile:#2B231E;--top:#0F0C0A;--brass-ink:#D9BF8E;--ok:#7FD39A;--ok-bg:#163221;--warn:#F1C981;--warn-bg:#33270F;--bad:#FF9C93;--bad-bg:#3A1714;--btn:#F2ECE2;--btn-ink:#17120F;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17120F;--panel:#211A16;--ink:#F2ECE2;--muted:#B5A99C;--line:#3A302A;--tile:#2B231E;--top:#0F0C0A;--brass-ink:#D9BF8E;--ok:#7FD39A;--ok-bg:#163221;--warn:#F1C981;--warn-bg:#33270F;--bad:#FF9C93;--bad-bg:#3A1714;--btn:#F2ECE2;--btn-ink:#17120F;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+img{max-width:100%}
+h1,h2,h3{font-family:var(--serif);font-weight:400;margin:0;line-height:1.15}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{background:var(--top);color:#F2ECE2;position:sticky;top:0;z-index:30}
+.top .wrap{display:flex;align-items:center;gap:14px;min-height:60px;flex-wrap:wrap;padding-block:8px}
+.top img{height:24px;display:block}
+.top .ttl{font-size:12px;letter-spacing:.2em;text-transform:uppercase;opacity:.75;border-left:1px solid rgba(242,236,226,.25);padding-left:14px}
+.top .sp{flex:1}
+.top a,.top .tlink{color:#F2ECE2;text-decoration:none;font-size:13px;letter-spacing:.08em;background:none;border:0;padding:6px 0;border-bottom:1px solid transparent}
+.top a:hover,.top .tlink:hover{border-color:var(--brass)}
+.pill{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;padding:4px 9px;border-radius:999px;background:#F2ECE2;color:#241D19}
+.pill.live{background:#7FD39A;color:#0E2A17}
+.theme-t{background:none;border:0;color:#F2ECE2;padding:4px;display:inline-flex}
+.theme-t svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6}
+.banner{padding-block:10px;font-size:14px;background:var(--warn-bg);color:var(--warn)}
+.banner .wrap{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+main{padding-block:20px 80px}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin;border-bottom:1px solid var(--line);margin-bottom:22px;position:sticky;top:60px;background:var(--bg);z-index:20;padding-top:6px}
+.tabs button{flex:none;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:11px 12px;font-size:13px;font-weight:500;letter-spacing:.06em;color:var(--muted);white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--brass)}
+.tabs .n{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--bad);color:#fff;font-size:11px;margin-left:4px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.pad{padding:20px}
+.stack{display:flex;flex-direction:column;gap:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--btn);border-radius:999px;padding:9px 16px;font-size:13.5px;font-weight:500;letter-spacing:.04em;background:var(--btn);color:var(--btn-ink);text-decoration:none;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--ink)}
+.btn.brass{background:var(--brass);border-color:var(--brass);color:#1C1510}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn.sm{padding:6px 12px;font-size:12.5px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.stat{padding:14px;display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:10px;background:var(--panel);text-align:left}
+button.stat{cursor:pointer}
+.stat b{font-family:var(--serif);font-weight:400;font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
+.stat span{font-size:11.5px;color:var(--muted);font-weight:500;text-transform:uppercase;letter-spacing:.08em}
+.stat.warn{border-left:3px solid #D9A441}.stat.bad{border-left:3px solid var(--bad)}.stat.ok{border-left:3px solid var(--ok)}
+.stat[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--ink)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.toolbar input,.toolbar select{padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
+.toolbar input[type=search]{flex:1 1 220px;min-width:0}
+.hint{color:var(--muted);font-size:13.5px}
+.empty{padding:36px 20px;text-align:center;color:var(--muted)}
+/* list rows */
+.rows{display:flex;flex-direction:column}
+.r{display:grid;grid-template-columns:56px minmax(0,1fr) 150px 150px 90px;gap:14px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.r:last-child{border-bottom:0}
+.r.head{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;padding-block:8px}
+.r .th{width:56px;height:70px;border-radius:6px;overflow:hidden;background:var(--tile)}
+.r .th img,.r .th svg{width:100%;height:100%;object-fit:cover;display:block}
+.r h3{font-family:var(--sans);font-weight:500;font-size:15px}
+.sub{font-size:12.5px;color:var(--muted)}
+.r.off{opacity:.55}
+.qty{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.qty button{background:none;border:0;width:30px;height:30px;font-size:16px}
+.qty b{min-width:32px;text-align:center;font-weight:500;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.06em;padding:2px 8px;border-radius:999px;background:var(--tile);color:var(--muted)}
+.tag.ok{background:var(--ok-bg);color:var(--ok)}.tag.warn{background:var(--warn-bg);color:var(--warn)}.tag.bad{background:var(--bad-bg);color:var(--bad)}.tag.brass{background:var(--brass);color:#1C1510}
+@media (max-width:820px){.r{grid-template-columns:48px minmax(0,1fr) auto}.r .th{width:48px;height:60px}.r .c3,.r .c4{grid-column:2/-1}.r.head{display:none}}
+/* generic list items */
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;padding:14px 16px;border-bottom:1px solid var(--line);align-items:start}
+.li:last-child{border-bottom:0}
+.li h3{font-family:var(--sans);font-weight:500;font-size:15px}
+.li .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.li .more{grid-column:1/-1}
+.day-h{padding:10px 16px;background:var(--tile);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+@media (max-width:640px){.li{grid-template-columns:1fr}.li .acts{justify-content:flex-start}}
+/* forms */
+.f{display:flex;flex-direction:column;gap:5px;min-width:0}
+.f label,.lbl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.f input,.f select,.f textarea,.inp{padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+.f textarea{min-height:90px;resize:vertical}
+.f input[type=color]{padding:2px;height:38px;width:56px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
+.chk input{width:16px;height:16px;accent-color:var(--brass)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:640px){.g2,.g3,.g4{grid-template-columns:1fr 1fr}}
+.sec{border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:12px}
+.sec>h3{font-size:19px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 10px;font-size:13px;background:var(--panel)}
+.chip.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.chip.na{text-decoration:line-through;color:var(--muted)}
+.chip i{width:14px;height:14px;border-radius:50%;border:1px solid var(--line);display:inline-block}
+.chip button{background:none;border:0;padding:0 4px;color:var(--muted)}
+.chip .cb{padding:0;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+.err{color:var(--bad);font-size:13.5px}
+/* drawer editor */
+.scrim{position:fixed;inset:0;background:rgba(15,12,10,.45);z-index:40}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(760px,100vw);background:var(--panel);z-index:50;display:flex;flex-direction:column;box-shadow:-20px 0 40px rgba(0,0,0,.2)}
+.dr-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 20px;border-bottom:1px solid var(--line);padding-top:max(14px,env(safe-area-inset-top,0px))}
+.dr-h h2{font-size:22px}
+.dr-b{flex:1;overflow:auto;padding:18px 20px;display:flex;flex-direction:column;gap:16px}
+.dr-f{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:12px 20px;border-top:1px solid var(--line);padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
+.dr-f .sp{flex:1}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.ph{border:1px solid var(--line);border-radius:8px;overflow:hidden;display:flex;flex-direction:column;background:var(--bg)}
+.ph img{aspect-ratio:4/5;object-fit:cover;width:100%}
+.ph select{border:0;border-top:1px solid var(--line);padding:6px;font-size:12px;background:var(--panel)}
+.ph .pa{display:flex;justify-content:space-between;border-top:1px solid var(--line)}
+.ph .pa button{background:none;border:0;padding:5px 8px;font-size:13px}
+.drop{border:1.5px dashed var(--line);border-radius:8px;display:grid;place-items:center;text-align:center;padding:14px;min-height:140px;color:var(--muted);font-size:13px;cursor:pointer}
+.drop:hover{border-color:var(--brass)}
+.prev{display:grid;grid-template-columns:140px 1fr;gap:14px;align-items:start}
+.prev .art{aspect-ratio:4/5;background:var(--tile);border-radius:8px;overflow:hidden}
+.prev .art svg{width:100%;height:100%}
+.look-prev{width:160px;aspect-ratio:600/1290;background:var(--tile);border-radius:8px;overflow:hidden}
+.look-prev svg{width:100%;height:100%}
+/* misc */
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:.25s;z-index:60;pointer-events:none;max-width:calc(100vw - 32px)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.login{max-width:420px;margin:40px auto;padding:28px;display:flex;flex-direction:column;gap:14px}
+.setup{padding:18px;margin-bottom:16px;display:flex;flex-direction:column;gap:10px;border-left:3px solid var(--brass)}
+.progress{height:6px;background:var(--tile);border-radius:999px;overflow:hidden}.progress i{display:block;height:100%;width:0;background:var(--brass);transition:width .3s}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.tw{overflow-x:auto}
+.num{font-variant-numeric:tabular-nums}
+.sel-s{padding:5px 8px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font-size:12.5px}
+.twocol{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:900px){.twocol{grid-template-columns:1fr}}
+@media (max-width:700px){.top{position:static}.tabs{top:0}}
+.kbd{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:var(--tile);padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <img src="/images/brand/lockup-white.png" alt="Neoman Styles">
+  <span class="ttl">Admin</span>
+  <span class="pill" id="modePill">…</span>
+  <span class="sp"></span>
+  <button type="button" class="theme-t" id="themeT" aria-label="Switch between light and dark"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg></button>
+  <a href="/" target="_blank" rel="noopener">View site</a>
+  <button class="tlink" id="signOut" hidden>Sign out</button>
+</div></header>
+<div class="banner" id="offBanner" hidden style="background:var(--bad-bg);color:var(--bad)"><div class="wrap"><span><b>Can't reach the Neoman database.</b> Check your internet connection, then try again. Nothing has been changed.</span><button class="btn sm" onclick="location.reload()">Try again</button></div></div>
+<div class="banner" id="demoBanner" hidden><div class="wrap"><span><b>Demo mode.</b> Changes are saved in this browser only, and show on the website on this device. Connect the database (see SETUP.txt) to publish changes for every customer.</span><button class="btn sm ghost" id="resetDemo">Reset demo data</button></div></div>
+
+<main class="wrap">
+  <section id="loginView" hidden>
+    <form class="card login" id="loginForm" novalidate>
+      <h2>Staff sign in</h2>
+      <p class="hint">Sign in with the email and password set up for Neoman staff.</p>
+      <div class="f"><label for="lgEmail">Email</label><input id="lgEmail" type="email" autocomplete="username"></div>
+      <div class="f"><label for="lgPass">Password</label><input id="lgPass" type="password" autocomplete="current-password"></div>
+      <p class="err" id="lgErr"></p>
+      <button class="btn" type="submit" id="lgBtn">Sign in</button>
+    </form>
+  </section>
+
+  <section id="appView" hidden>
+    <div class="card setup" id="importCard" hidden>
+      <h2 style="font-size:22px">Load the starter content</h2>
+      <p class="hint">The database is connected but empty. Import the 24 starter products, six Neoman Edit articles and the current store settings so you can start editing. Takes a few seconds.</p>
+      <div class="progress" hidden id="impProg"><i></i></div><p class="hint" id="impMsg"></p>
+      <div><button class="btn brass" id="importBtn">Import starter content</button></div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Sections" id="tabs"></nav>
+    <div id="pane"></div>
+  </section>
+</main>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden role="dialog" aria-modal="true" aria-labelledby="drTitle">
+  <div class="dr-h"><h2 id="drTitle">Edit</h2><button class="btn sm ghost" id="drClose">Close</button></div>
+  <div class="dr-b" id="drBody"></div>
+  <div class="dr-f" id="drFoot"></div>
+</aside>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/js/data.js"></script>
+<script src="/js/art.js"></script>
+<script src="/js/store.js"></script>
+<script src="/js/admin-core.js"></script>
+<script src="/js/admin-stock.js"></script>
+<script src="/js/admin-ops.js"></script>
+<script src="/js/admin-content.js"></script>
+<script>AD.boot();</script>
+</body>
+</html>

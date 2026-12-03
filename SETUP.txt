@@ -1,0 +1,103 @@
+NEOMAN WEBSITE: SETUP GUIDE
+===========================
+
+WHAT'S IN THIS FOLDER
+  index.html          The website
+  admin.html          The admin for staff (opens at yoursite/admin)
+  js/data.js          Starter content, used until the database is connected
+  js/store.js         Connects the website and admin to the database
+  config.json         Connection settings (filled in at step 2)
+  supabase-setup.sql  Database setup script (step 1)
+  api/p.js            Share links: yoursite/p/NM-SU-101 shows the photo
+                      and price in WhatsApp previews
+
+
+HOW IT WORKS
+  Customers browse the collection, ask about pieces, book fittings and
+  image consultations, and can create a Neoman Circle account. Everything
+  they send arrives in the admin. There is no online payment: staff record
+  sales in Orders, which adds points and takes items out of stock.
+
+  Until step 2 is done, the website shows the starter content and the
+  admin runs in demo mode (changes stay in that one browser).
+
+
+1. CREATE THE DATABASE (10 minutes, free)
+  a. Go to supabase.com and create a new project called neoman.
+     Choose a strong database password and keep it somewhere safe.
+     Pick the region closest to Kenya that is offered.
+  b. When the project is ready, open SQL Editor > New query.
+  c. Open supabase-setup.sql. In section 1, check the staff emails.
+     Copy the whole file into the editor and press Run. You should see
+     "Success".
+  d. Open Authentication > Users > Add user > Create new user. Use a staff
+     email from step c and choose a password. Tick "Auto confirm user".
+  e. Leave "Allow new users to sign up" ON: customers create their own
+     accounts on the website. Only emails on the staff list can open the
+     admin.
+  f. Open Authentication > URL Configuration. Set Site URL to the live
+     address (e.g. https://neomanstyles.vercel.app) and add the same
+     address under Redirect URLs.
+  g. Supabase's built-in email sender only allows a few emails an hour.
+     Before launch, connect your own sender under Authentication > Emails
+     > SMTP Settings, and edit the email templates to say Neoman.
+
+
+2. CONNECT THE WEBSITE (2 minutes)
+  a. In Supabase open Project Settings > API Keys.
+  b. Copy the Project URL and the publishable (anon) key.
+     Never use the secret / service_role key on the website.
+  c. Paste them into config.json and publish (push to GitHub; Vercel
+     updates the site by itself):
+     { "supabaseUrl": "https://YOUR-PROJECT.supabase.co",
+       "supabaseAnonKey": "sb_publishable_...",
+       "whatsapp": "254708666444" }
+
+
+3. LOAD THE STARTER CONTENT (1 minute)
+  a. Open yoursite/admin and sign in with the staff email.
+  b. Tap "Import starter content". It copies the 24 products, six articles
+     and the current settings into the database.
+  c. Replace sample products with real ones as photos come in, then turn
+     off "Show sample notices" under Settings.
+
+
+THE ADMIN, TAB BY TAB
+  Today         Today's bookings, requests to confirm, new enquiries,
+                low stock and member birthdays.
+  Stock         Add and edit products, photos per colour, sizes (tap a size
+                to mark it out of stock), sale prices, stock counts.
+  Categories    The collections in the menu: names, order, introductions.
+  Bookings      Fitting and consultation requests. Confirm, then tap
+                WhatsApp to send the confirmation. Add phone bookings.
+  Enquiries     Questions from product pages, Fit Yourself and Contact.
+                Turn one into an order with "Make order".
+  Orders        Record sales from the boutique, WhatsApp, phone or
+                Instagram. "Mark paid" adds points and updates stock.
+  Customers     Members, their sizes and measurements, style notes,
+                points and history. Export a CSV for your CRM.
+  Rewards       Neoman Circle settings: points rate, welcome points, tiers.
+  Promotions    Announcement bar, pop-up, banners and the home page
+                "In focus" piece, each with optional dates.
+  Looks         The ready-made outfits on the Fit Yourself page.
+  Neoman Edit   Write, edit and publish articles.
+  Settings      Address, WhatsApp, phone, email, opening hours, map link,
+                booking times, consulting sessions and fees, app store
+                links, policy pages and newsletter sign-ups.
+
+
+ADDING ANOTHER STAFF MEMBER
+  In Supabase SQL Editor run:
+    insert into public.staff (email) values ('name@email.com');
+  Then create their user under Authentication > Users.
+
+
+GOOD TO KNOW
+  - Free Supabase projects pause after about a week with no activity. If
+    that happens the website keeps working from the starter content; restore
+    the project from the Supabase dashboard in one click.
+  - The privacy notice and returns page are drafts. Have them reviewed, and
+    check whether Neoman needs to register with the Office of the Data
+    Protection Commissioner (odpc.go.ke).
+  - If a customer asks to delete their account it is flagged in Customers.
+    Delete the user in Supabase under Authentication > Users.
