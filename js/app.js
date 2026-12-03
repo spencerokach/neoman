@@ -60,16 +60,7 @@ window.startNeoman = () => {
       over: true, title: "Neoman | Suits, Shirts & Menswear in Nairobi",
       desc: "Discover suits, shirts, casualwear and denim at Neoman. Explore the collection online and visit our boutique at Prestige Plaza, Nairobi.",
       html: `
-      <section class="hero" aria-labelledby="h-hero">
-        <div class="art">${Art.scene("hero")}</div>
-        <div class="wrap">
-          <p class="eyebrow">New: the October collection</p>
-          <h1 id="h-hero" class="d1">A Distinct Presence.</h1>
-          <p>Considered menswear for the way you live. Discover suits, shirts and everyday pieces that bring your wardrobe into focus.</p>
-          <div class="ctas"><a class="btn light" href="#new-arrivals">Explore the Collection</a><a class="btn line-light" href="#visit">Visit Neoman</a></div>
-        </div>
-        <span class="ref">Illustrated sample imagery</span>
-      </section>
+      ${heroHtml()}
 
       <section class="sec"><div class="wrap intro">
         <h2 class="d2">The wardrobe of a modern gentleman.</h2>
@@ -127,7 +118,8 @@ window.startNeoman = () => {
 
       ${serviceStrip()}
       ${homeAppBand()}
-      ${newsletter()}`
+      ${newsletter()}`,
+      after: initSlides
     };
   }
 
@@ -257,9 +249,10 @@ window.startNeoman = () => {
           </fieldset>
           <div class="avail ${availCls}"><i aria-hidden="true"></i><span>${esc(availTxt)}</span>${CONFIG.demoMode ? `<span class="sample">Sample</span>` : ""}</div>
           <div style="display:grid;gap:10px">
-            <button class="btn block" id="enq-btn">Enquire About This Piece</button>
+            ${soldOut(p) ? `<button class="btn block" id="enq-btn">Ask About Restocking</button>` : `<button class="btn block" id="add-btn">Add to Order</button>`}
             <button class="btn ghost block" id="book-btn">Try It at the Boutique</button>
-            <div class="pdp-links">${p.art && p.art.kind ? `<button class="link" id="fit-btn">Style it in Fit Yourself</button>` : ""}<button class="link" id="share-btn">Share</button></div>
+            <div class="pdp-links">${soldOut(p) ? "" : `<button class="link" id="enq-btn">Enquire</button>`}${p.art && p.art.kind ? `<button class="link" id="fit-btn">Style it in Fit Yourself</button>` : ""}<button class="link" id="share-btn">Share</button></div>
+            <p class="muted pdp-how">Add pieces to your order and send it to us on WhatsApp. We confirm availability, sizes and delivery before you pay.</p>
           </div>
           <div class="acc">
             ${(p.details || []).length ? `<details open><summary>Details</summary><div class="body"><ul>${p.details.map(d => `<li>${esc(d)}</li>`).join("")}</ul></div></details>` : ""}
@@ -306,10 +299,12 @@ window.startNeoman = () => {
         $("#book-btn").addEventListener("click", () => openBooking({ kind: "fitting", items: [{ p, colour: p.colours[st.colour], size: st.size }] }));
         const fb = $("#fit-btn"); if (fb) fb.addEventListener("click", () => { setPiece(p, st.colour); location.hash = "fit-yourself"; });
         $("#share-btn").addEventListener("click", () => shareProduct(p, p.colours[st.colour] && p.colours[st.colour].name));
+        const needSize = () => { if (st.size) return false; $("#size-opt").classList.add("invalid"); $("#size-err").textContent = "Choose a size to continue."; (szs.find(x => x.getAttribute("aria-disabled") !== "true") || szs[0]).focus(); return true; };
         $("#enq-btn").addEventListener("click", () => {
-          if (!st.size) { $("#size-opt").classList.add("invalid"); $("#size-err").textContent = "Choose a size to continue."; (szs.find(x => x.getAttribute("aria-disabled") !== "true") || szs[0]).focus(); return; }
-          openEnquiry({ p, colour: p.colours[st.colour].name, size: st.size });
+          if (!soldOut(p) && needSize()) return;
+          openEnquiry({ p, colour: p.colours[st.colour].name, size: st.size || "Any" });
         });
+        const ab = $("#add-btn"); if (ab) ab.addEventListener("click", () => { if (needSize()) return; addedToBag(addToBag(p, p.colours[st.colour].name, st.size, 1), p.name); });
       }
     };
   }
@@ -730,7 +725,7 @@ window.startNeoman = () => {
             <ul>${ps.map(x => `<li><span><small>${x.slot}</small><a href="#${slug(x.p.ref)}">${esc(x.p.name)}</a> <span class="muted">· ${esc(x.colour.name)}</span></span><span class="num">${x.p.price == null ? "On request" : kes(nowPrice(x.p))}</span></li>`).join("")}
             ${fitSel().bottom === "match" ? `<li><span><small>Trousers</small>Matching suit trousers</span><span class="muted" style="font-size:13px">Included</span></li>` : ""}</ul>
             <div class="fit-total"><span>Total${CONFIG.demoMode ? " <small>Demo prices</small>" : ""}</span><b class="num">${kes(total)}</b></div>
-            <div style="display:grid;gap:10px"><button class="btn block" id="fit-book">Book a Fitting for This Look</button><button class="btn ghost block" id="fit-enq">Enquire About This Look</button></div>
+            <div style="display:grid;gap:10px"><button class="btn block" id="fit-add">Add This Look to Order</button><button class="btn ghost block" id="fit-book">Book a Fitting for This Look</button><button class="link" id="fit-enq" style="justify-self:center">Enquire About This Look</button></div>
             <p class="muted" style="font-size:12.5px">Ties and shoes are shown for styling only and aren't included in the total.</p>`;
         };
         const optBtn = (p, sl) => {
@@ -771,6 +766,7 @@ window.startNeoman = () => {
           if (op) { const p = byRef(op.dataset.ref), sl = slotOf(p); const cur = fit[sl]; fit[sl] = [p.ref, cur && cur[0] === p.ref ? cur[1] : 0]; if (sl === "jacket") setPiece(p, fit.jacket[1]); saveFit(); refresh(); return; }
           const ti = e.target.closest("[data-tie]"); if (ti) { fit.tie = ti.dataset.tie; saveFit(); refresh(); return; }
           const sh = e.target.closest("[data-shoes]"); if (sh) { fit.shoes = sh.dataset.shoes; saveFit(); refresh(); return; }
+          if (e.target.closest("#fit-add")) { const ps = fitPieces().filter(x => !soldOut(x.p)); let n = 0; ps.forEach(x => n += addToBag(x.p, x.colour.name, "", 1)); addedToBag(n, n > 1 ? `${n} pieces` : "The look"); return; }
           if (e.target.closest("#fit-book")) openBooking({ kind: "fitting", items: fitPieces().map(x => ({ p: x.p, colour: x.colour })) });
           if (e.target.closest("#fit-enq")) openEnquiry({ look: fitPieces().map(x => ({ p: x.p, colour: x.colour.name })) });
         });
@@ -940,13 +936,58 @@ window.startNeoman = () => {
   const sortPrice = p => nowPrice(p) == null ? Infinity : nowPrice(p);
 
   /* ---------- promotions ---------- */
+  /* ---------- home hero: rotating slides set in Promotions, or the default campaign ---------- */
+  const promoArt = b => b.image ? `<img src="${esc(b.image)}" alt="">` : b.scene ? (b.scene.startsWith("tile:") ? Art.scene("tile", b.scene.slice(5)) : Art.scene(b.scene)) : "";
+  function heroHtml() {
+    const S = (SITE.slides || []).filter(inWindow);
+    if (!S.length) return `<section class="hero" aria-labelledby="h-hero">
+        <div class="art">${Art.scene("hero")}</div>
+        <div class="wrap">
+          <p class="eyebrow">New: the October collection</p>
+          <h1 id="h-hero" class="d1">A Distinct Presence.</h1>
+          <p>Considered menswear for the way you live. Discover suits, shirts and everyday pieces that bring your wardrobe into focus.</p>
+          <div class="ctas"><a class="btn light" href="#new-arrivals">Explore the Collection</a><a class="btn line-light" href="#visit">Visit Neoman</a></div>
+        </div>
+        <span class="ref">Illustrated sample imagery</span>
+      </section>`;
+    return `<section class="hero hero-sl" id="hero-sl" aria-roledescription="carousel" aria-label="Featured">
+      ${S.map((b, i) => `<div class="sl${i ? "" : " on"}" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${S.length}" ${i ? 'aria-hidden="true"' : ""}>
+        <div class="art">${promoArt(b) || Art.scene("hero")}</div>
+        <div class="wrap">${b.eyebrow ? `<p class="eyebrow">${esc(b.eyebrow)}</p>` : ""}
+          ${i ? `<h2 class="d1">${esc(b.headline)}</h2>` : `<h1 id="h-hero" class="d1">${esc(b.headline)}</h1>`}
+          ${b.text ? `<p>${esc(b.text)}</p>` : ""}
+          <div class="ctas"><a class="btn light" href="${esc(promoLink(b.link))}"${/^https?:/i.test(b.link || "") ? ' target="_blank" rel="noopener"' : ""} ${i ? 'tabindex="-1"' : ""}>${esc(b.cta || "Discover")}</a><a class="btn line-light" href="#visit" ${i ? 'tabindex="-1"' : ""}>Visit Neoman</a></div></div>
+      </div>`).join("")}
+      ${S.length > 1 ? `<div class="sl-nav wrap"><button type="button" class="sl-arr" data-sl="-1" aria-label="Previous slide">&#8592;</button><div class="sl-dots">${S.map((b, i) => `<button type="button" data-sld="${i}" aria-label="Show slide ${i + 1}: ${esc(b.headline)}" aria-current="${!i}"></button>`).join("")}</div><button type="button" class="sl-arr" data-sl="1" aria-label="Next slide">&#8594;</button></div>` : ""}
+    </section>`;
+  }
+  let slTimer = null;
+  function initSlides() {
+    clearInterval(slTimer);
+    const el = $("#hero-sl"); if (!el) return;
+    const sl = $$(".sl", el); if (sl.length < 2) return;
+    let cur = 0, hold = false;
+    const go = n => {
+      cur = (n + sl.length) % sl.length;
+      sl.forEach((x, i) => { const on = i === cur; x.classList.toggle("on", on); on ? x.removeAttribute("aria-hidden") : x.setAttribute("aria-hidden", "true"); $$("a,button", x).forEach(a => on ? a.removeAttribute("tabindex") : a.setAttribute("tabindex", "-1")); });
+      $$("[data-sld]", el).forEach((d, i) => d.setAttribute("aria-current", i === cur));
+    };
+    el.addEventListener("click", e => { const a = e.target.closest("[data-sl]"), d = e.target.closest("[data-sld]"); if (a) go(cur + +a.dataset.sl); if (d) go(+d.dataset.sld); });
+    el.addEventListener("mouseenter", () => hold = true); el.addEventListener("mouseleave", () => hold = false);
+    el.addEventListener("focusin", () => hold = true); el.addEventListener("focusout", () => hold = false);
+    let x0 = null; el.addEventListener("touchstart", e => x0 = e.touches[0].clientX, { passive: true });
+    el.addEventListener("touchend", e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 45) go(cur + (dx < 0 ? 1 : -1)); x0 = null; });
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) slTimer = setInterval(() => { if (!document.body.contains(el)) { clearInterval(slTimer); return; } if (!hold && !document.hidden) go(cur + 1); }, 7000);
+  }
+
   const today = () => new Date().toISOString().slice(0, 10);
   const inWindow = x => x && x.on !== false && (!x.start || today() >= x.start) && (!x.end || today() <= x.end);
   function promoLink(l) { if (!l) return "#new-arrivals"; if (/^https?:/i.test(l)) return l; return "#" + String(l).replace(/^#/, ""); }
   function banner(b) {
     const ext = /^https?:/i.test(b.link || "");
-    return `<a class="promo${b.image ? " has-img" : ""}" href="${esc(promoLink(b.link))}"${ext ? ' target="_blank" rel="noopener"' : ""}>
-      ${b.image ? `<img src="${esc(b.image)}" alt="" loading="lazy">` : ""}
+    const art = b.image ? `<img src="${esc(b.image)}" alt="" loading="lazy">` : promoArt(b);
+    return `<a class="promo${art ? " has-img" : ""}" href="${esc(promoLink(b.link))}"${ext ? ' target="_blank" rel="noopener"' : ""}>
+      ${art ? `<span class="promo-art">${art}</span>` : ""}
       <span class="promo-tx">${b.eyebrow ? `<span class="eyebrow">${esc(b.eyebrow)}</span>` : ""}<span class="promo-h">${esc(b.headline || "")}</span>${b.text ? `<span class="promo-p">${esc(b.text)}</span>` : ""}${b.cta ? `<span class="link">${esc(b.cta)}</span>` : ""}</span></a>`;
   }
   function bannersFor(target) {
@@ -1158,6 +1199,122 @@ window.startNeoman = () => {
     });
   }
 
+  /* ---------- order list: add pieces, send the order on WhatsApp ---------- */
+  const BAG_KEY = "nm_bag";
+  let bag = (() => { try { return JSON.parse(localStorage.getItem(BAG_KEY)) || []; } catch (e) { return []; } })();
+  const saveBag = () => { try { localStorage.setItem(BAG_KEY, JSON.stringify(bag)); } catch (e) { } bagCount(); };
+  const cleanBag = () => { bag = bag.filter(l => byRef(l.ref)); };
+  const bagN = () => bag.reduce((t, l) => t + l.q, 0);
+  function bagCount() { const n = bagN(), el = $("#bag-n"); if (!el) return; el.textContent = n; el.hidden = !n; $("[data-bag]").setAttribute("aria-label", n ? `Your order, ${n} piece${n > 1 ? "s" : ""}` : "Your order"); }
+  const lineColour = (p, name) => p.colours.find(c => c.name === name) || p.colours[0];
+  function addToBag(p, colourName, size, q = 1) {
+    if (soldOut(p)) return 0;
+    const have = bag.filter(l => l.ref === p.ref).reduce((t, l) => t + l.q, 0);
+    let add = q; if (p.stock != null) add = Math.min(add, Math.max(0, p.stock - have)); if (add <= 0) return 0;
+    const l = bag.find(x => x.ref === p.ref && x.colour === colourName && (x.size || "") === (size || ""));
+    l ? l.q += add : bag.push({ ref: p.ref, colour: colourName, size: size || "", q: add });
+    saveBag(); return add;
+  }
+  const bagTotal = () => bag.reduce((t, l) => { const p = byRef(l.ref); return t + (p && nowPrice(p) != null ? nowPrice(p) * l.q : 0); }, 0);
+  const bagUnpriced = () => bag.some(l => { const p = byRef(l.ref); return p && nowPrice(p) == null; });
+  const DELIVERY = [["collect", "Collect at the boutique"], ["nairobi", "Delivery in Nairobi"], ["kenya", "Delivery elsewhere in Kenya"]];
+  const ORD = { step: "list", name: "", phone: "", del: "collect", loc: "", note: "", ref: "", sent: "" };
+  function orderText() {
+    const D = Object.fromEntries(DELIVERY);
+    let t = `Hello Neoman, I'd like to order (ref ${ORD.ref}):\n`;
+    bag.forEach(l => {
+      const p = byRef(l.ref); if (!p) return;
+      const bits = [l.colour, l.size ? `size ${l.size}` : "size to confirm"].filter(Boolean);
+      t += `\n• ${l.q} x ${p.name} (${bits.join(", ")}) · ${nowPrice(p) == null ? "price to confirm" : kes(nowPrice(p) * l.q) + (onSale(p) ? " (sale price)" : "")}\n  ${location.origin}/p/${encodeURIComponent(p.ref)}`;
+    });
+    const tot = bagTotal();
+    t += tot ? `\n\n${bagUnpriced() ? "Subtotal for priced pieces" : "Total"}: ${kes(tot)}\n` : "\n\n";
+    t += [ORD.name && `Name: ${ORD.name}`, ORD.phone && `Phone: ${ORD.phone}`, ME && ME.email && `Neoman Circle member: ${ME.email}`, D[ORD.del] + (ORD.del !== "collect" && ORD.loc ? `: ${ORD.loc}` : "")].filter(Boolean).join("\n");
+    if (ORD.note) t += `\nNote: ${ORD.note}`;
+    return t + "\n\nPlease confirm availability, sizes and delivery. Thank you.";
+  }
+  const bagEl = $("#bag");
+  function openBag() { cleanBag(); saveBag(); if (ORD.step !== "sent") ORD.step = "list"; drawBag(); lastFocus = document.activeElement; closeModal(); bagEl.classList.add("open"); bagEl.setAttribute("aria-hidden", "false"); document.body.style.overflow = "hidden"; setTimeout(() => { const f = $("#bag .x"); f && f.focus(); }, 60); }
+  function closeBag() { if (!bagEl.classList.contains("open")) return; bagEl.classList.remove("open"); bagEl.setAttribute("aria-hidden", "true"); document.body.style.overflow = ""; if (ORD.step === "sent") ORD.step = "list"; lastFocus && lastFocus.focus(); }
+  function drawBag() {
+    const body = $("#bag-body"), foot = $("#bag-foot"), title = $("#bag-title");
+    if (ORD.step === "sent") {
+      title.textContent = "Order sent";
+      body.innerHTML = `<div class="bag-done"><p class="eyebrow">Ref ${esc(ORD.sent)}</p><h3 class="d3">Thank you${ORD.name ? ", " + esc(ORD.name.split(" ")[0]) : ""}.</h3><p class="muted">Your order has opened in WhatsApp. Press send there if you haven't already. We'll reply to confirm availability, sizes and delivery.</p>${LAST_WA ? `<a class="btn ghost" href="${LAST_WA}" target="_blank" rel="noopener">Open WhatsApp Again</a>` : ""}</div>`;
+      foot.innerHTML = `<button class="btn block" data-bag-close>Continue Browsing</button>`;
+      return;
+    }
+    if (!bag.length) {
+      title.textContent = "Your order";
+      body.innerHTML = `<div class="bag-empty"><h3 class="d4">Your order is empty.</h3><p class="muted">Add pieces from any product page, or dress the mannequin in Fit Yourself and add the whole look.</p><div style="display:grid;gap:10px"><a class="btn" href="#new-arrivals" data-bag-close>Explore the Collection</a><a class="btn ghost" href="#fit-yourself" data-bag-close>Open Fit Yourself</a></div></div>`;
+      foot.innerHTML = ""; return;
+    }
+    if (ORD.step === "list") {
+      title.textContent = "Your order";
+      body.innerHTML = bag.map((l, i) => {
+        const p = byRef(l.ref), c = lineColour(p, l.colour), have = bag.filter(x => x.ref === l.ref).reduce((t, x) => t + x.q, 0), max = p.stock != null ? p.stock : 20;
+        return `<div class="bag-line"><a class="th" href="#${slug(p.ref)}" data-bag-close>${productImages(p, c)[0]}</a><div class="bl-m"><a href="#${slug(p.ref)}" data-bag-close class="bl-n">${esc(p.name)}</a><span class="bl-s">${esc(l.colour)} · ${l.size ? "Size " + esc(l.size) : "Size to confirm"}</span>
+          <div class="qty"><button type="button" data-dec="${i}" aria-label="One fewer ${esc(p.name)}">−</button><span class="num" aria-live="polite">${l.q}</span><button type="button" data-inc="${i}" aria-label="One more ${esc(p.name)}" ${have >= max ? "disabled" : ""}>+</button><button type="button" class="link bl-rm" data-rm="${i}">Remove</button></div></div>
+          <span class="num bl-p">${nowPrice(p) == null ? "On request" : kes(nowPrice(p) * l.q)}</span></div>`;
+      }).join("");
+      const tot = bagTotal();
+      foot.innerHTML = `${tot ? `<div class="bag-tot"><span>${bagUnpriced() ? "Priced pieces" : "Total"}${CONFIG.demoMode ? " <small>Demo prices</small>" : ""}</span><b class="num">${kes(tot)}</b></div>` : ""}${bagUnpriced() ? `<p class="muted bag-note">Pieces marked "on request" are priced when we reply.</p>` : ""}<p class="muted bag-note">No payment now. We confirm availability, sizes and delivery on WhatsApp first.</p><button class="btn block" id="bag-next">Continue</button>`;
+      return;
+    }
+    // details
+    title.textContent = "Send your order";
+    if (ME) { ORD.name = ORD.name || ME.full_name || ""; ORD.phone = ORD.phone || ME.phone || ""; }
+    body.innerHTML = `<form class="form" id="bag-form" novalidate>
+      <p class="muted" style="font-size:15px">${bagN()} piece${bagN() > 1 ? "s" : ""}${bagTotal() ? " · " + kes(bagTotal()) : ""}. <button type="button" class="link" id="bag-back">Edit order</button></p>
+      <div class="f"><label for="o-name">Your name</label><input id="o-name" name="name" autocomplete="name" required value="${esc(ORD.name)}"><span class="msg" aria-live="polite"></span></div>
+      <div class="f"><label for="o-phone">Mobile number</label><input id="o-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required value="${esc(ORD.phone)}"><span class="hint">For example 07XX XXX XXX</span><span class="msg" aria-live="polite"></span></div>
+      <div class="f"><span class="lbl" id="o-del-l">Collection or delivery</span><div class="radios" role="radiogroup" aria-labelledby="o-del-l">${DELIVERY.map(([v, l]) => `<label><input type="radio" name="del" value="${v}" ${ORD.del === v ? "checked" : ""}> ${l}</label>`).join("")}</div></div>
+      <div class="f" id="o-loc-f" ${ORD.del === "collect" ? "hidden" : ""}><label for="o-loc">Delivery location</label><input id="o-loc" name="loc" autocomplete="street-address" value="${esc(ORD.loc)}" placeholder="Area, building or town"><span class="msg" aria-live="polite"></span></div>
+      <div class="f"><label for="o-note">Note (optional)</label><textarea id="o-note" name="note" rows="2" placeholder="An occasion or date, alterations, a second size to compare">${esc(ORD.note)}</textarea></div>
+      ${ORD.del === "collect" ? `<p class="muted bag-note">Collect at ${esc(CONFIG.address.building)}, ${esc(CONFIG.address.street)}.</p>` : ""}
+    </form>`;
+    foot.innerHTML = CONFIG.whatsappNumber ? `<button class="btn block wa-btn" id="bag-send" type="button">Send Order on WhatsApp</button><p class="muted bag-note">WhatsApp opens with your order written out. Press send to reach us.</p>` : `<button class="btn block" id="bag-send" type="button">Prepare My Order</button>`;
+  }
+  let LAST_WA = "";
+  function readOrderForm() {
+    const f = $("#bag-form"); if (!f) return;
+    ORD.name = $("#o-name").value.trim(); ORD.phone = $("#o-phone").value.trim(); ORD.del = (f.querySelector('[name="del"]:checked') || {}).value || "collect"; ORD.loc = $("#o-loc").value.trim(); ORD.note = $("#o-note").value.trim();
+  }
+  function validOrder() {
+    let ok = true; const set = (id, m) => { const el = $("#" + id), box = el.closest(".f"); box.classList.toggle("invalid", !!m); $(".msg", box).textContent = m || ""; if (m && ok) { el.focus(); ok = false; } };
+    set("o-name", ORD.name ? "" : "Enter your name.");
+    set("o-phone", /^\+?[\d\s()-]{9,}$/.test(ORD.phone) ? "" : "Enter a mobile number we can reach you on.");
+    if (ORD.del !== "collect") set("o-loc", ORD.loc ? "" : "Tell us where to deliver."); else set("o-loc", "");
+    return ok;
+  }
+  function sendOrder() {
+    readOrderForm(); if (!validOrder()) return;
+    if (!ORD.ref || ORD.sent === ORD.ref) ORD.ref = NM.orderRef();
+    const text = orderText(), wa = waLink(text);
+    if (wa) { const w = window.open(wa, "_blank"); if (w) { try { w.opener = null; } catch (e) { } } else location.href = wa; }
+    const D = Object.fromEntries(DELIVERY);
+    const items = bag.map(l => { const p = byRef(l.ref); return { ref: p.ref, name: p.name, colour: l.colour, size: l.size || "", qty: l.q, price: nowPrice(p) }; });
+    NM.createOrder({ ref: ORD.ref, name: ORD.name, phone: ORD.phone, delivery: D[ORD.del], location: ORD.del === "collect" ? "" : ORD.loc, note: ORD.note, items, subtotal: bagTotal() }).catch(() => { });
+    LAST_WA = wa || ""; ORD.sent = ORD.ref;
+    if (!wa) { openModal(`<div style="display:grid;gap:12px"><p class="eyebrow">Ref ${esc(ORD.ref)}</p><h2 class="d3">Your order</h2><p class="muted">Copy this and send it to Neoman.</p><pre class="share-url" style="white-space:pre-wrap;user-select:all">${esc(text)}</pre></div>`, "Your order"); }
+    bag = []; saveBag(); ORD.note = ""; ORD.step = "sent"; drawBag();
+  }
+  bagEl.addEventListener("click", e => {
+    const t = e.target;
+    if (t.closest("[data-bag-close]")) { closeBag(); return; }
+    const inc = t.closest("[data-inc]"), dec = t.closest("[data-dec]"), rm = t.closest("[data-rm]");
+    if (inc) { const l = bag[+inc.dataset.inc]; addToBag(byRef(l.ref), l.colour, l.size, 1); drawBag(); return; }
+    if (dec) { const i = +dec.dataset.dec; bag[i].q--; if (bag[i].q <= 0) bag.splice(i, 1); saveBag(); drawBag(); return; }
+    if (rm) { bag.splice(+rm.dataset.rm, 1); saveBag(); drawBag(); return; }
+    if (t.closest("#bag-next")) { ORD.step = "details"; drawBag(); setTimeout(() => { const f = $("#o-name"); f && !f.value ? f.focus() : $("#bag-send").focus(); }, 30); return; }
+    if (t.closest("#bag-back")) { readOrderForm(); ORD.step = "list"; drawBag(); return; }
+    if (t.closest("#bag-send")) { sendOrder(); return; }
+  });
+  bagEl.addEventListener("input", e => { const f = e.target.closest(".f.invalid"); if (f) { f.classList.remove("invalid"); const m = $(".msg", f); if (m) m.textContent = ""; } });
+  bagEl.addEventListener("change", e => { if (e.target.name === "del") { readOrderForm(); $("#o-loc-f").hidden = ORD.del === "collect"; } });
+  function addedToBag(n, what) { if (!n) { toast("That's all we have in stock for this piece."); return; } openBag(); toast(`${what} added to your order`); }
+  bagCount();
+
   /* ---------- header, drawer, mega menu ---------- */
   const hdr = $("#hdr");
   (function buildNav() {
@@ -1217,6 +1374,7 @@ window.startNeoman = () => {
 
   // global clicks
   document.addEventListener("click", e => {
+    if (e.target.closest("[data-bag]")) { e.preventDefault(); openBag(); return; }
     const enq = e.target.closest("[data-enquire]"); if (enq) { e.preventDefault(); openEnquiry(null); return; }
     const bk = e.target.closest("[data-book]"); if (bk) { e.preventDefault(); openBooking({ kind: "fitting" }); return; }
     const bc = e.target.closest("[data-book-consult]"); if (bc) { e.preventDefault(); openBooking({ kind: "consult", session: bc.dataset.bookConsult || "style", location: bc.dataset.loc || "boutique" }); return; }
@@ -1228,9 +1386,9 @@ window.startNeoman = () => {
     if (e.target.closest("#preview-info")) openModal(`<div style="display:grid;gap:14px"><p class="eyebrow">Preview</p><h2 class="d3">About this preview</h2><p>Products, prices, sizes, availability, composition details and imagery on this site are illustrative samples. The garment and boutique images are drawings made for the preview, ready to be replaced with Neoman photography.</p><p class="muted">The boutique facade is a design concept, not the existing Prestige Plaza shop. Enquiry and newsletter forms work on the page but do not send or store anything until a service is connected.</p></div>`, "About this preview");
   });
   document.addEventListener("keydown", e => {
-    if (e.key === "Escape") { closeModal(); closeDrawer(); closeMega(); }
+    if (e.key === "Escape") { closeModal(); closeDrawer(); closeBag(); closeMega(); }
     if (e.key === "Tab") {
-      const box = $("#modal.open .box") || $("#drawer.open .panel"); if (!box) return;
+      const box = $("#modal.open .box") || $("#drawer.open .panel") || $("#bag.open .panel"); if (!box) return;
       const f = $$("a[href],button:not([disabled]),input,select,textarea,[tabindex]:not([tabindex='-1'])", box).filter(x => x.offsetParent !== null);
       if (!f.length) return; const first = f[0], last = f[f.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
@@ -1260,7 +1418,7 @@ window.startNeoman = () => {
   $("#yr").textContent = new Date().getFullYear();
   $("#ftr-app").innerHTML = `<h4>The Neoman app</h4>${storeButtons("light sm")}`;
 
-  addEventListener("hashchange", render);
+  addEventListener("hashchange", () => { closeBag(); render(); });
   refreshMe().then(() => { if (location.hash === "#account") drawAccount(); });
   render();
   maybePopup();

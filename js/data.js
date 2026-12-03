@@ -635,7 +635,18 @@ const ARTICLES = [
 let SITE = {
   announce: { on: false, messages: [] },
   popup: { on: false },
-  banners: [],
+  // Home page hero slides (Promotions in the admin). Without a photo a slide uses an illustration.
+  slides: [
+    { id: "s1", on: true, eyebrow: "The new season at Neoman", headline: "A Distinct Presence.", text: "Considered menswear for the way you live. Discover suits, shirts and everyday pieces that bring your wardrobe into focus.", cta: "Explore the Collection", link: "new-arrivals", image: "", scene: "hero", start: "", end: "" },
+    { id: "s2", on: true, eyebrow: "Festive season", headline: "Dressed for every December occasion.", text: "Suits and shirts for weddings, office parties and family gatherings. Add pieces to your order and confirm on WhatsApp.", cta: "Shop Suits", link: "suits", image: "", scene: "campaign", start: "", end: "2026-12-31" },
+    { id: "s3", on: true, eyebrow: "Fit Yourself", headline: "Build the look before you visit.", text: "Dress the mannequin, add the whole look to your order and we'll have it ready for you to try.", cta: "Open Fit Yourself", link: "fit-yourself", image: "", scene: "interior", start: "", end: "" }
+  ],
+  // Promotional tiles: home page and between products in collections.
+  banners: [
+    { id: "b1", on: true, target: "home", position: 5, eyebrow: "Order on WhatsApp", headline: "Choose online. Confirm on WhatsApp.", text: "Add pieces to your order and send it to us. We confirm availability, sizes and delivery before you pay.", cta: "Explore New Arrivals", link: "new-arrivals", image: "", scene: "swatches", start: "", end: "" },
+    { id: "b2", on: true, target: "home", position: 5, eyebrow: "Image Consulting", headline: "A wardrobe plan, at home or in the office.", text: "One-to-one sessions with a Neoman consultant, at the boutique or wherever suits you.", cta: "Book a Consultation", link: "image-consulting", image: "", scene: "interior", start: "", end: "" },
+    { id: "b3", on: true, target: "collections", position: 5, eyebrow: "Prestige Plaza", headline: "Try it before you decide.", text: "Book a fitting and we'll have your sizes ready in the boutique.", cta: "Plan Your Visit", link: "visit", image: "", scene: "tile:suits", start: "", end: "" }
+  ],
   focus: "NM-SU-104"
 };
 let LOOKS = null;   // Fit Yourself ready-made looks; null = built-in looks

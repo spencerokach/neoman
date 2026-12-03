@@ -196,6 +196,13 @@ const NM = (function () {
 
     /* ---------- staff: orders, customers, points ---------- */
     async orders() { if (mode === "live") return ok(await sb.from("orders").select("*").order("created_at", { ascending: false }).limit(1000)); return rd("demo_orders", []).sort((a, b) => b.created_at.localeCompare(a.created_at)); },
+    /* website order sent to WhatsApp: recorded as "new" for staff to confirm */
+    async createOrder(o) {
+      const row = { ref: o.ref || code("NM"), customer_id: await this.customerId(), name: o.name || "", phone: o.phone || "", delivery: o.delivery || "", location: o.location || "", note: o.note || "", items: o.items || [], subtotal: o.subtotal || 0, status: "sent", channel: "website" };
+      if (mode === "live") { ok(await sb.from("orders").insert(row)); return row.ref; }
+      const L = rd("demo_orders", []); L.push({ ...row, amount_paid: null, id: uid(), created_at: now(), updated_at: now() }); wr("demo_orders", L); return row.ref;
+    },
+    orderRef() { return code("NM"); },
     async staffOrder(o) {
       const row = { ref: code("NM"), customer_id: o.customer_id || null, name: o.name || "", phone: o.phone || "", delivery: o.delivery || "", location: o.location || "", note: o.note || "", items: o.items || [], subtotal: o.subtotal || 0, status: o.status || "sent", channel: o.channel || "whatsapp", amount_paid: o.amount_paid == null ? null : o.amount_paid };
       if (mode === "live") return ok(await sb.from("orders").insert(row).select().single());

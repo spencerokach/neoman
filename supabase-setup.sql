@@ -204,6 +204,9 @@ alter table public.orders enable row level security;
 drop policy if exists "Customers see own orders" on public.orders;
 create policy "Customers see own orders" on public.orders for select to authenticated
   using (customer_id = auth.uid() or public.is_staff());
+drop policy if exists "Website records orders" on public.orders;
+create policy "Website records orders" on public.orders for insert to anon, authenticated
+  with check (status = 'sent' and channel = 'website' and amount_paid is null and (customer_id is null or customer_id = auth.uid()));
 drop policy if exists "Staff manage orders" on public.orders;
 create policy "Staff manage orders" on public.orders for all to authenticated
   using (public.is_staff()) with check (public.is_staff());

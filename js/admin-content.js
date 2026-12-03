@@ -9,7 +9,7 @@
 
   /* =============== PROMOTIONS =============== */
   AD.register("promos", "Promotions", async pane => {
-    const P = clone(S.kv.site || {}); P.announce = P.announce || { on: false, messages: [] }; P.popup = P.popup || { on: false }; P.banners = P.banners || [];
+    const P = clone(S.kv.site || {}); P.announce = P.announce || { on: false, messages: [] }; P.popup = P.popup || { on: false }; P.banners = P.banners || []; if (!Array.isArray(P.slides)) P.slides = clone(SITE.slides || []);
     const draw = () => {
       const a = P.announce, p = P.popup, [ps, pc] = plStatus(p);
       pane.innerHTML = `<div class="stack" style="max-width:900px">
@@ -22,6 +22,9 @@
           <div class="f"><label for="pp_t">Text</label><textarea id="pp_t" rows="2">${esc(p.text || "")}</textarea></div>
           <div class="g4"><div class="f"><label for="pp_c">Button text</label><input id="pp_c" value="${esc(p.cta || "")}" placeholder="e.g. Book now"></div><div class="f"><label for="pp_l">Button goes to</label><select id="pp_l">${opt(linkTargets(), p.link || "new-arrivals")}</select></div><div class="f"><label for="pp_s">From</label><input type="date" id="pp_s" value="${esc(p.start || "")}"></div><div class="f"><label for="pp_x">Until</label><input type="date" id="pp_x" value="${esc(p.end || "")}"></div></div>
           <div class="g2"><div class="f"><label>Photo (optional)</label><div style="display:flex;gap:8px;align-items:center">${p.image ? `<img src="${esc(p.image)}" alt="" style="height:54px;border-radius:6px">` : ""}<label class="btn sm ghost" style="cursor:pointer">${p.image ? "Change" : "Upload"}<input type="file" accept="image/*" id="pp_img" hidden></label>${p.image ? `<button class="btn sm ghost" id="pp_noimg">Remove</button>` : ""}</div></div><div class="f"><label for="pp_d">Seconds before it shows</label><input id="pp_d" inputmode="numeric" value="${esc(p.delay || 4)}"></div></div></div>
+
+        <div class="card pad stack"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h2 style="font-size:22px">Home page slides</h2><p class="hint">The large rotating banner at the top of the home page, in this order. With no live slides, the home page shows the standard Neoman campaign.</p></div><button class="btn sm ghost" id="slAdd">+ Add slide</button></div>
+          ${P.slides.length ? P.slides.map((b, i) => { const [s, c] = plStatus(b); return `<div class="li" style="padding-inline:0"><div><h3>${i + 1}. ${esc(b.headline || "Untitled")} <span class="tag ${c}">${s}</span></h3><div class="sub">${esc(b.cta || "")}${b.start || b.end ? ` · ${b.start ? dmy(b.start) : "now"} to ${b.end ? dmy(b.end) : "no end"}` : ""}${b.image ? " · photo" : ""}</div></div><div class="acts"><button class="btn sm ghost" data-us="${i}" ${i ? "" : "disabled"} aria-label="Move up">↑</button><button class="btn sm ghost" data-es="${i}">Edit</button><button class="btn sm ghost" data-ds="${i}">Remove</button></div></div>`; }).join("") : `<p class="hint">No slides. The home page shows the standard campaign.</p>`}</div>
 
         <div class="card pad stack"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h2 style="font-size:22px">Banners</h2><p class="hint">Promotional tiles on the home page and between products on collection pages.</p></div><button class="btn sm ghost" id="bnAdd">+ Add banner</button></div>
           ${P.banners.length ? P.banners.map((b, i) => { const [s, c] = plStatus(b); return `<div class="li" style="padding-inline:0"><div><h3>${esc(b.headline || "Untitled")} <span class="tag ${c}">${s}</span></h3><div class="sub">${esc({ home: "Home page", all: "Home and every collection", collections: "New Arrivals, Sale and every collection" }[b.target] || "Collection: " + AD.catLabel(String(b.target).replace("cat:", "")))}${b.start || b.end ? ` · ${b.start ? dmy(b.start) : "now"} to ${b.end ? dmy(b.end) : "no end"}` : ""}</div></div><div class="acts"><button class="btn sm ghost" data-eb="${i}">Edit</button><button class="btn sm ghost" data-db="${i}">Remove</button></div></div>`; }).join("") : `<p class="hint">No banners yet.</p>`}</div>
@@ -40,29 +43,37 @@
       if (t.id === "anAdd") { read(); P.announce.messages.push(""); draw(); }
       if (t.dataset.rmAm != null) { read(); P.announce.messages.splice(+t.dataset.rmAm, 1); draw(); }
       if (t.id === "pp_noimg") { read(); P.popup.image = ""; draw(); }
+      if (t.id === "slAdd") { read(); editBanner(-1, "slides"); }
+      if (t.dataset.es != null) { read(); editBanner(+t.dataset.es, "slides"); }
+      if (t.dataset.ds != null) { read(); P.slides.splice(+t.dataset.ds, 1); draw(); toast("Slide removed. Save promotions to publish."); }
+      if (t.dataset.us != null) { read(); const i = +t.dataset.us; [P.slides[i - 1], P.slides[i]] = [P.slides[i], P.slides[i - 1]]; draw(); }
       if (t.id === "bnAdd") { read(); editBanner(-1); }
       if (t.dataset.eb != null) { read(); editBanner(+t.dataset.eb); }
       if (t.dataset.db != null) { read(); P.banners.splice(+t.dataset.db, 1); draw(); toast("Banner removed. Save promotions to publish."); }
       if (t.id === "prS") { read(); if (P.popup.on && !P.popup.headline) { toast("Give the pop-up a headline, or turn it off"); return; } P.popup.id = P.popup.id || "p" + Date.now().toString(36); try { await AD.saveKv("site", P); toast("Promotions saved"); draw(); } catch (er) { fail(er); } }
     };
     pane.onchange = async e => { if (e.target.id === "pp_img") { read(); const u = await upField(e.target, "promotions"); if (u) { P.popup.image = u; draw(); } } };
-    function editBanner(i) {
-      const b = i >= 0 ? clone(P.banners[i]) : { id: "b" + Date.now().toString(36), on: true, eyebrow: "", headline: "", text: "", cta: "Discover", link: "new-arrivals", image: "", target: "home", position: 5, start: "", end: "" };
+    function editBanner(i, kind) {
+      const SL = kind === "slides", LIST = SL ? P.slides : P.banners, noun = SL ? "slide" : "banner";
+      const b = i >= 0 ? clone(LIST[i]) : { id: (SL ? "s" : "b") + Date.now().toString(36), on: true, eyebrow: "", headline: "", text: "", cta: "Discover", link: "new-arrivals", image: "", scene: SL ? "hero" : "", target: "home", position: 5, start: "", end: "" };
+      const scenes = [["", SL ? "Standard campaign" : "None (plain espresso)"], ["hero", "Suit beneath lit arches"], ["campaign", "Campaign look"], ["boutique", "Boutique front"], ["interior", "Boutique interior"], ["swatches", "Fabric swatches"], ...AD.cats().map(c => ["tile:" + c.key, c.label + " still life"])];
       const tg = [["home", "Home page"], ["collections", "New Arrivals, Sale and every collection"], ["all", "Home and every collection"], ...AD.cats().map(c => ["cat:" + c.key, "Only " + c.label])];
-      AD.openDrawer(i >= 0 ? "Edit banner" : "New banner", `<label class="chk"><input type="checkbox" id="b_on" ${b.on !== false ? "checked" : ""}> Show this banner</label>
+      AD.openDrawer(i >= 0 ? "Edit " + noun : "New " + noun, `<label class="chk"><input type="checkbox" id="b_on" ${b.on !== false ? "checked" : ""}> Show this ${noun}</label>
         <div class="g2"><div class="f"><label for="b_e">Small heading</label><input id="b_e" value="${esc(b.eyebrow)}"></div><div class="f"><label for="b_h">Headline</label><input id="b_h" value="${esc(b.headline)}"></div></div>
         <div class="f"><label for="b_t">Text</label><textarea id="b_t" rows="2">${esc(b.text)}</textarea></div>
         <div class="g2"><div class="f"><label for="b_c">Link text</label><input id="b_c" value="${esc(b.cta)}"></div><div class="f"><label for="b_l">Goes to</label><select id="b_l">${opt(linkTargets(), b.link)}</select></div></div>
-        <div class="g2"><div class="f"><label for="b_g">Where it shows</label><select id="b_g">${opt(tg, b.target)}</select></div><div class="f"><label for="b_p">Position in a collection</label><input id="b_p" inputmode="numeric" value="${b.position || 5}"><span class="hint">After this many products.</span></div></div>
+        ${SL ? "" : `<div class="g2"><div class="f"><label for="b_g">Where it shows</label><select id="b_g">${opt(tg, b.target)}</select></div><div class="f"><label for="b_p">Position in a collection</label><input id="b_p" inputmode="numeric" value="${b.position || 5}"><span class="hint">After this many products.</span></div></div>`}
         <div class="g2"><div class="f"><label for="b_s">From</label><input type="date" id="b_s" value="${esc(b.start)}"></div><div class="f"><label for="b_x">Until</label><input type="date" id="b_x" value="${esc(b.end)}"></div></div>
-        <div class="f"><label>Photo (optional)</label><div style="display:flex;gap:8px;align-items:center" id="b_imgbox">${b.image ? `<img src="${esc(b.image)}" alt="" style="height:60px;border-radius:6px">` : ""}<label class="btn sm ghost" style="cursor:pointer">${b.image ? "Change" : "Upload"}<input type="file" accept="image/*" id="b_img" hidden></label></div><span class="hint">Without a photo the banner shows on espresso brown.</span></div>`,
-        `<span class="sp"></span><button class="btn ghost" id="bC">Cancel</button><button class="btn brass" id="bS">Keep banner</button>`, (bd, ft) => {
+        <div class="f"><label>Photo (optional)</label><div style="display:flex;gap:8px;align-items:center" id="b_imgbox">${b.image ? `<img src="${esc(b.image)}" alt="" style="height:60px;border-radius:6px">` : ""}<label class="btn sm ghost" style="cursor:pointer">${b.image ? "Change" : "Upload"}<input type="file" accept="image/*" id="b_img" hidden></label></div><span class="hint">A photo always takes the place of the illustration. ${SL ? "Use a wide landscape photo, at least 1600 pixels across." : ""}</span></div>
+        <div class="f"><label for="b_sc">Illustration when there's no photo</label><select id="b_sc">${opt(scenes, b.scene || "")}</select></div>`,
+        `<span class="sp"></span><button class="btn ghost" id="bC">Cancel</button><button class="btn brass" id="bS">Keep ${noun}</button>`, (bd, ft) => {
           $("#b_img").onchange = async e => { const u = await upField(e.target, "promotions"); if (u) { b.image = u; $("#b_imgbox img") ? $("#b_imgbox img").src = u : $("#b_imgbox").insertAdjacentHTML("afterbegin", `<img src="${esc(u)}" alt="" style="height:60px;border-radius:6px">`); } };
           $("#bC", ft).onclick = AD.closeDrawer;
           $("#bS", ft).onclick = () => {
-            Object.assign(b, { on: $("#b_on").checked, eyebrow: $("#b_e").value.trim(), headline: $("#b_h").value.trim(), text: $("#b_t").value.trim(), cta: $("#b_c").value.trim(), link: $("#b_l").value, target: $("#b_g").value, position: Math.max(1, parseInt($("#b_p").value, 10) || 5), start: $("#b_s").value, end: $("#b_x").value });
+            Object.assign(b, { on: $("#b_on").checked, eyebrow: $("#b_e").value.trim(), headline: $("#b_h").value.trim(), text: $("#b_t").value.trim(), cta: $("#b_c").value.trim(), link: $("#b_l").value, scene: $("#b_sc").value, start: $("#b_s").value, end: $("#b_x").value });
+            if (!SL) Object.assign(b, { target: $("#b_g").value, position: Math.max(1, parseInt($("#b_p").value, 10) || 5) });
             if (!b.headline) { toast("Add a headline"); return; }
-            if (i >= 0) P.banners[i] = b; else P.banners.push(b); AD.closeDrawer(); draw(); toast("Banner kept. Save promotions to publish.");
+            if (i >= 0) LIST[i] = b; else LIST.push(b); AD.closeDrawer(); draw(); toast((SL ? "Slide" : "Banner") + " kept. Save promotions to publish.");
           };
         });
     }

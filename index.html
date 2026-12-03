@@ -41,7 +41,8 @@
       <button class="icon-btn" data-search aria-label="Search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><span class="hide-m">Search</span></button>
       <button class="icon-btn" data-book aria-label="Book a fitting"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span class="hide-m">Book</span></button>
       <a class="icon-btn" href="#account" aria-label="Your account"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.8 4-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/></svg><span class="hide-m acct-label">Sign in</span></a>
-      <button class="icon-btn" data-enquire aria-label="Make an enquiry"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="hide-m">Enquire</span></button>
+      <button class="icon-btn bag-btn" data-bag aria-label="Your order"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg><span class="hide-m">Order</span><span class="bag-n" id="bag-n" hidden>0</span></button>
+      <button class="icon-btn enq-hd" data-enquire aria-label="Make an enquiry"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="hide-m">Enquire</span></button>
     </div>
   </div>
   <nav class="nav" aria-label="Main">
@@ -82,6 +83,14 @@
   </div>
 </footer>
 
+<div class="drawer right" id="bag" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="bag-title">
+  <div class="scrim" data-bag-close></div>
+  <div class="panel bag-panel">
+    <div class="bag-top"><h2 class="d4" id="bag-title">Your order</h2><button class="x" type="button" data-bag-close>Close ×</button></div>
+    <div class="bag-body" id="bag-body"></div>
+    <div class="bag-foot" id="bag-foot"></div>
+  </div>
+</div>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-hidden="true">
   <div class="scrim"></div>
   <div class="box"><button class="x" type="button">Close ×</button><div id="modal-body" style="display:grid;gap:22px"></div></div>
